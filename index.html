@@ -2,56 +2,351 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <title>React非同期処理のテスト</title>
-    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
-    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
-    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>猫パラダイス | Cat Lover's Haven</title>
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #ffab91; /* サーモンピンク */
+            --secondary: #ffe0b2; /* クリーム */
+            --accent: #6d4c41; /* ブラウン */
+            --text: #4e342e;
+            --bg: #fffbf0;
+        }
+
+        body {
+            font-family: 'Zen Maru Gothic', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+            cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="%236d4c41" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-5.5-2.5l7.51-3.22-7.52-3.22z"/></svg>'), auto; /* 簡易カーソル設定 */
+            text-align: center;
+        }
+
+        /* カスタム肉球カーソル (もっとかわいく) */
+        body {
+            cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" height="32" width="32" viewBox="0 0 512 512"><path fill="%23FFAB91" d="M256,224c-17.7,0-32,14.3-32,32s14.3,32,32,32c17.7,0,32-14.3,32-32S273.7,224,256,224L256,224z"/><path fill="%23FFAB91" d="M128.4,224c-17.7,0-32,14.3-32,32s14.3,32,32,32c17.7,0,32-14.3,32-32S146,224,128.4,224L128.4,224z"/><path fill="%23FFAB91" d="M383.6,224c-17.7,0-32,14.3-32,32s14.3,32,32,32c17.7,0,32-14.3,32-32S391.3,224,383.6,224L383.6,224z"/><path fill="%23FFAB91" d="M256,296c-48.5,0-88,39.5-88,88s39.5,88,88,88s88-39.5,88-88S304.5,296,256,296L256,296z"/></svg>') 16 16, auto;
+        }
+
+        header {
+            background-color: var(--primary);
+            color: white;
+            padding: 2rem 1rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 2.5rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        h1 span {
+            display: inline-block;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% {transform: translateY(0);}
+            40% {transform: translateY(-20px);}
+            60% {transform: translateY(-10px);}
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 0 20px 50px;
+        }
+
+        section {
+            background: white;
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            transition: transform 0.3s ease;
+        }
+
+        section:hover {
+            transform: translateY(-5px);
+        }
+
+        h2 {
+            color: var(--accent);
+            border-bottom: 3px dashed var(--secondary);
+            display: inline-block;
+            padding-bottom: 5px;
+        }
+
+        /* 猫画像エリア */
+        #cat-image-container {
+            width: 100%;
+            height: 400px;
+            background-color: #eee;
+            border-radius: 15px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1rem;
+            position: relative;
+        }
+
+        #cat-image {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            display: none; /* ロードされるまで非表示 */
+        }
+
+        .loader {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid var(--primary);
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            position: absolute;
+        }
+
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 1.1rem;
+            border-radius: 50px;
+            cursor: pointer;
+            font-family: 'Zen Maru Gothic', sans-serif;
+            font-weight: bold;
+            box-shadow: 0 4px 0 #e64a19;
+            transition: all 0.1s;
+        }
+
+        button:active {
+            transform: translateY(4px);
+            box-shadow: none;
+        }
+
+        button:hover {
+            background-color: #ff8a65;
+        }
+
+        /* なでなでエリア */
+        .petting-zone {
+            position: relative;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .cat-emoji {
+            font-size: 80px;
+            transition: transform 0.1s;
+            display: inline-block;
+        }
+
+        .cat-emoji:active {
+            transform: scale(0.9);
+        }
+
+        .purr-counter {
+            font-size: 1.5rem;
+            color: var(--accent);
+            margin-top: 10px;
+        }
+
+        .heart {
+            position: absolute;
+            color: #ff4081;
+            font-size: 24px;
+            animation: floatUp 1s ease-out forwards;
+            pointer-events: none;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateY(-100px) scale(1.5); opacity: 0; }
+        }
+
+        /* 豆知識エリア */
+        #trivia-box {
+            font-size: 1.2rem;
+            line-height: 1.6;
+            min-height: 3em;
+        }
+
+        footer {
+            margin-top: 3rem;
+            color: #888;
+            font-size: 0.9rem;
+        }
+
+        /* 装飾用の肉球背景 */
+        .bg-paw {
+            position: fixed;
+            color: rgba(255, 171, 145, 0.1);
+            font-size: 100px;
+            z-index: -1;
+            transform: rotate(-20deg);
+        }
+
+    </style>
 </head>
 <body>
 
-    <div id="root"></div>
+    <div class="bg-paw" style="top: 10%; left: 5%;">🐾</div>
+    <div class="bg-paw" style="bottom: 15%; right: 5%; transform: rotate(20deg);">🐾</div>
+    <div class="bg-paw" style="top: 40%; right: 10%;">🐾</div>
 
-    <script type="text/babel">
-        const { useState } = React;
+    <header>
+        <h1><span>🐾</span> 猫パラダイス <span>🐾</span></h1>
+        <p>猫好きのための、癒やしのWebページ</p>
+    </header>
 
-        function DogApp() {
-            const [dogImage, setDogImage] = useState(null);
-            const [isLoading, setIsLoading] = useState(false);
+    <div class="container">
 
-            const fetchDogImage = async () => {
-                setIsLoading(true);
-                try {
-                    const response = await fetch("https://dog.ceo/api/breeds/image/random");
-                    const data = await response.json();
-                    setDogImage(data.message);
-                } catch (error) {
-                    console.error("エラー:", error);
-                } finally {
-                    setIsLoading(false);
-                }
-            };
+        <section>
+            <h2>今日の猫ちゃん</h2>
+            <p>クリックするたびに新しい猫に出会えます</p>
+            <div id="cat-image-container">
+                <div class="loader" id="loader"></div>
+                <img id="cat-image" src="" alt="かわいい猫の画像">
+            </div>
+            <button onclick="fetchCat()">次の猫ちゃんを呼ぶ 🐱</button>
+        </section>
 
-            return (
-                <div style={{ textAlign: 'center', padding: '20px', fontFamily: 'sans-serif' }}>
-                    <h2>今日のわんこ</h2>
-                    <button onClick={fetchDogImage} style={{ padding: '10px 20px', fontSize: '16px', cursor: 'pointer' }}>
-                        新しい画像を見る
-                    </button>
-                    <div style={{ marginTop: '20px' }}>
-                        {isLoading ? (
-                            <p>読み込み中...</p>
-                        ) : (
-                            dogImage && <img src={dogImage} alt="犬" style={{ width: '300px', borderRadius: '10px', boxShadow: '0 4px 8px rgba(0,0,0,0.1)' }} />
-                        )}
-                    </div>
-                </div>
-            );
+        <section class="petting-zone" onclick="petCat(event)">
+            <h2>バーチャルなでなで</h2>
+            <p>下の猫をクリックしてなでてあげてください</p>
+            <div class="cat-emoji" id="cat-emoji">🐈</div>
+            <div class="purr-counter">
+                ゴロゴロ数: <span id="score">0</span> 
+                <span id="purr-text" style="font-size: 0.8em; color: #ffab91;"></span>
+            </div>
+        </section>
+
+        <section>
+            <h2>猫の豆知識</h2>
+            <p id="trivia-box">「豆知識を見る」ボタンを押してね！</p>
+            <button onclick="showTrivia()" style="background-color: var(--accent); box-shadow: 0 4px 0 #3e2723;">豆知識を見る 💡</button>
+        </section>
+
+    </div>
+
+    <footer>
+        <p>© 2023 Neko Paradise. Created for Cat Lovers everywhere.</p>
+        <p>Powered by TheCatAPI</p>
+    </footer>
+
+    <script>
+        // --- 1. 猫画像取得 (TheCatAPI) ---
+        const catImg = document.getElementById('cat-image');
+        const loader = document.getElementById('loader');
+
+        async function fetchCat() {
+            // 画像を隠してローダーを表示
+            catImg.style.display = 'none';
+            loader.style.display = 'block';
+
+            try {
+                const response = await fetch('https://api.thecatapi.com/v1/images/search');
+                const data = await response.json();
+                const imgUrl = data[0].url;
+
+                // 画像読み込み完了時の処理
+                catImg.onload = () => {
+                    loader.style.display = 'none';
+                    catImg.style.display = 'block';
+                };
+                catImg.src = imgUrl;
+
+            } catch (error) {
+                console.error('猫の取得に失敗しました...', error);
+                loader.style.display = 'none';
+                document.getElementById('cat-image-container').innerHTML = '<p>猫ちゃんがお昼寝中で読み込めませんでした...</p>';
+            }
         }
 
-        // 最後に、作ったアプリを画面の <div id="root"> に描画します
-        const container = document.getElementById('root');
-        const root = ReactDOM.createRoot(container);
-        root.render(<DogApp />);
+        // --- 2. バーチャルなでなで機能 ---
+        let score = 0;
+        const scoreEl = document.getElementById('score');
+        const purrText = document.getElementById('purr-text');
+        const catEmoji = document.getElementById('cat-emoji');
+        const purrSounds = ["ゴロゴロ...", "ふみふみ...", "ニャー♡", "スリスリ..."];
+        const cats = ["🐈", "🐈‍⬛", "🐆", "🐅"]; // たまに変身するかも
+
+        function petCat(e) {
+            score++;
+            scoreEl.innerText = score;
+
+            // ランダムでテキスト表示
+            if (score % 5 === 0) {
+                purrText.innerText = purrSounds[Math.floor(Math.random() * purrSounds.length)];
+                setTimeout(() => { purrText.innerText = ""; }, 1000);
+            }
+
+            // ハートのエフェクト生成
+            createHeart(e.clientX, e.clientY);
+
+            // たまに猫が変わる
+            if (score % 20 === 0) {
+                catEmoji.innerText = cats[Math.floor(Math.random() * cats.length)];
+            }
+        }
+
+        function createHeart(x, y) {
+            const heart = document.createElement('div');
+            heart.classList.add('heart');
+            heart.innerText = '❤';
+            // 位置調整 (クリックした場所から少し上に)
+            // position: fixedにしないと親要素基準になるため、getBoundingClientRectを使うか、
+            // 簡易的に親要素内での座標計算をする。ここでは簡易的にfixed風に処理
+            
+            const rect = document.querySelector('.petting-zone').getBoundingClientRect();
+            // 親要素内での相対位置を計算
+            const relX = x - rect.left; 
+            const relY = y - rect.top;
+
+            heart.style.left = relX + 'px';
+            heart.style.top = relY + 'px';
+            
+            document.querySelector('.petting-zone').appendChild(heart);
+
+            // アニメーション終了後に削除
+            setTimeout(() => {
+                heart.remove();
+            }, 1000);
+        }
+
+        // --- 3. 猫の豆知識 ---
+        const triviaList = [
+            "猫の鼻の模様は、人間の指紋のように一匹ずつ異なります。",
+            "猫は一生の約70%を寝て過ごします。",
+            "猫が「ニャー」と鳴くのは、主に人間とコミュニケーションを取るためです。",
+            "猫の耳には32個もの筋肉があり、耳を180度回転させることができます。",
+            "世界最古のペット猫の墓は、約9500年前のキプロスで発見されました。",
+            "猫は甘味を感じることができません。",
+            "猫のヒゲは幅を測るセンサーの役割も果たしており、通れる隙間かどうか判断します。",
+            "猫が高いところから落ちても着地できるのは「立ち直り反射」のおかげです。",
+            "黒猫はイギリスや日本では「幸運の象徴」とされることが多いです。",
+            "猫の心拍数は人間の約2倍（1分間に110〜140回）です。"
+        ];
+
+        function showTrivia() {
+            const box = document.getElementById('trivia-box');
+            const randomTrivia = triviaList[Math.floor(Math.random() * triviaList.length)];
+            box.innerText = randomTrivia;
+        }
+
+        // 初期ロード時に一匹呼んでおく
+        fetchCat();
+
     </script>
 </body>
 </html>
